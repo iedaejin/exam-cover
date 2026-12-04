@@ -1,0 +1,64 @@
+/* Plain and neutral on purpose: this page is not an official site of any school. */
+:root {
+  --bg: #f5f5f4; --card: #ffffff; --ink: #1f1f1f; --muted: #616161; --line: #d9d9d6;
+  --accent: #3a3a3a; --accent-ink: #ffffff; --soft: #ececea;
+  --ok: #1d6b3a; --warn: #8a5a00; --err: #a3262a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161616; --card: #202020; --ink: #e8e8e6; --muted: #a3a3a0; --line: #363636;
+    --accent: #d9d9d6; --accent-ink: #161616; --soft: #2b2b2b;
+    --ok: #6fcf8f; --warn: #e6b450; --err: #f08080;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+header { padding-top: 28px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+.lead { color: var(--muted); margin: 0 0 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--accent); color: var(--accent-ink); font-size: .85rem; }
+p { margin: 6px 0; }
+a { color: inherit; }
+code { background: var(--soft); padding: 1px 4px; border-radius: 4px; font-size: .9em; }
+button { font: inherit; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--soft); color: var(--ink); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 10px; }
+.hint { color: var(--muted); font-size: .9rem; }
+.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 18px; display: flex; gap: 12px;
+  align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+.drop.over { border-color: var(--accent); background: var(--soft); }
+.form { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: start; margin-top: 10px; }
+.form > label, .form > .label { padding-top: 6px; font-weight: 600; }
+.form input:not([type=radio]) { width: 100%; font: inherit; padding: 5px 8px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--card); color: var(--ink); }
+.form input[aria-invalid=true] { border-color: var(--err); }
+.radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding-top: 6px; }
+.radios #v-otherText { width: auto; flex: 1 1 12em; }
+.check { display: flex; align-items: center; gap: 6px; }
+.field-err { display: block; color: var(--err); font-size: .85rem; }
+.field-err:empty { display: none; }
+@media (max-width: 560px) { .form { grid-template-columns: 1fr; } .form > label, .form > .label { padding-top: 0; } }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; max-height: 420px; overflow-y: auto; margin-top: 10px; }
+tr.st-ok td:first-child { border-left: 3px solid var(--ok); }
+tr.st-warn td:first-child { border-left: 3px solid var(--warn); }
+tr.st-warn td:last-child { color: var(--warn); }
+tr.st-err td:first-child { border-left: 3px solid var(--err); }
+tr.st-err td:last-child { color: var(--err); }
+tr.st-skip { color: var(--muted); }
+.log { margin-top: 10px; font-size: .9rem; border-left: 3px solid var(--line); padding: 4px 10px; }
+.log div { margin: 2px 0; }
+.ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+progress { width: 100%; margin-top: 10px; }
+progress, input[type=radio] { accent-color: var(--accent); }
+footer { color: var(--muted); font-size: .85rem; padding-bottom: 28px; }
