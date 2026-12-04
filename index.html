@@ -79,13 +79,17 @@
     <section class="card" id="step-exams">
       <h2><span class="num">3</span> The exam PDFs</h2>
       <p>One PDF per version of the exam, without a cover. Num. Pages on the cover is 1 + the pages of that
-        version. Leave the top 1.4 cm of each page empty: the app writes a header there (course, type of exam,
-        group, version and date). The version (v01, v02…) comes from the end of the file name.</p>
+        version. The app writes a header at the top of each page (course, type of exam, group, version and
+        date) and a page number at the bottom. The version (v01, v02…) comes from the end of the file name.
+        If the exam has a header or footer of its own, the app covers it with white (the Notes say what);
+        nothing is made smaller. Otherwise leave the top 1.4 cm of each page empty.</p>
       <div class="drop" id="drop-exams">
         <button type="button" id="pick-exams">Choose exam PDFs…</button>
         <span class="hint">or drop them here</span>
         <input type="file" id="file-exams" accept=".pdf,application/pdf" multiple hidden>
       </div>
+      <label class="check strip"><input type="checkbox" id="strip-own" checked> Remove each exam's own header
+        and footer</label>
       <p id="exams-status" class="hint" aria-live="polite" hidden></p>
       <div class="table-wrap" id="exams-wrap" hidden>
         <table id="exams">

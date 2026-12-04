@@ -8,12 +8,13 @@
 
   const state = {
     cover: null,   // {bytes, name, layout, isDefault}
-    exams: [],     // [{name, bytes, pages, warnings, error}] in natural order
+    exams: [],     // [{name, bytes, pages, doc, error}] in natural order (doc: its text, EC.pdftext.read)
     skipped: [],   // [{name, reason}]
     loading: false,  // reading exam PDFs: Make waits for the whole list
     busy: false,     // making the PDFs: the cover and the list stay as they are until it ends
   };
   let examSeq = 0;   // the latest pick of exam PDFs wins; an earlier one still being read is dropped
+  let notesKey = "", notesTimer = 0;  // the Course and the checkbox the Notes were written for
 
   /** Make is only possible with the whole list read and no run going on. */
   function syncButtons() {
@@ -231,11 +232,10 @@
       for (const name of keep) {
         status.textContent = `Reading the exam PDFs: ${exams.length + 1} of ${keep.length}…`;
         const bytes = new Uint8Array(await byName.get(name).arrayBuffer());
-        const exam = { name, bytes, pages: 0, warnings: [], error: "" };
+        const exam = { name, bytes, pages: 0, doc: null, error: "" };
         try {
-          const doc = await EC.pdftext.read(bytes);
-          exam.pages = doc.numPages;
-          exam.warnings = EC.files.examWarnings(doc);
+          exam.doc = await EC.pdftext.read(bytes);
+          exam.pages = exam.doc.numPages;
         } catch (e) {
           exam.error = `This PDF cannot be opened (${message(e)}).`;
         }
@@ -254,7 +254,25 @@
     }
   }
 
+  /** Exam x with this Course and the "Remove each exam's own header and footer" box: what the app covers
+   *  (EC.files.ownHeaderFooter), the note that says so, and the warnings that are left. */
+  function examNotes(x, course, strip) {
+    const removed = strip ? EC.files.ownHeaderFooter(x.doc, course) : [];
+    return { removed, note: EC.files.removedNote(removed), warnings: EC.files.examWarnings(x.doc, removed) };
+  }
+  const noteText = (head, n) => [head, n.note, ...n.warnings.map((w) => `⚠ ${w}`)].filter(Boolean).join(" ");
+
+  /** Rewrites the Notes when the Course or the box changed (not while the PDFs are being made). */
+  function scheduleNotes() {
+    clearTimeout(notesTimer);
+    notesTimer = setTimeout(() => {
+      if (!state.busy && readValues().course + "\n" + $("strip-own").checked !== notesKey) refreshExams();
+    }, 250);
+  }
+
   function refreshExams() {
+    const course = readValues().course, strip = $("strip-own").checked;
+    notesKey = course + "\n" + strip;
     const body = $("exams").querySelector("tbody");
     body.innerHTML = "";
     const row = (cls, cells) => {
@@ -265,8 +283,9 @@
       return tr;
     };
     for (const x of state.exams) {
-      const notes = x.error ? `✗ ${x.error}` : x.warnings.map((w) => `⚠ ${w}`).join(" ");
-      const tr = row(x.error ? "st-err" : x.warnings.length ? "st-warn" : "st-ok",
+      const n = x.error ? null : examNotes(x, course, strip);
+      const notes = x.error ? `✗ ${x.error}` : noteText("", n);
+      const tr = row(x.error ? "st-err" : n.warnings.length ? "st-warn" : "st-ok",
                      [[x.name], [x.error ? "–" : String(x.pages), "n"], [x.error ? "–" : String(x.pages + 1), "n"], [notes]]);
       tr.dataset.name = x.name;
     }
@@ -294,6 +313,7 @@
     if (Object.keys(errors).length) { log(out, "err", "✗ Fill in the exam details (step 2)."); return; }
     const exams = state.exams.filter((x) => !x.error);
     if (!exams.length) { log(out, "err", "✗ Choose at least one exam PDF that opens (step 3)."); return; }
+    const strip = $("strip-own").checked;
     EC.store.saveValues(values);
 
     let dir = null;
@@ -318,13 +338,14 @@
     try {
       for (const x of exams) {
         try {
+          const n = examNotes(x, values.course, strip);
           const { bytes, pages } = await EC.assemble.buildExam({
-            coverBytes: cover.bytes, layout: cover.layout, values, examBytes: x.bytes, version: EC.files.version(x.name) });
+            coverBytes: cover.bytes, layout: cover.layout, values, examBytes: x.bytes, version: EC.files.version(x.name),
+            whiteout: n.removed });
           const name = EC.files.outputName(x.name);
           await put(name, bytes);
           made.push({ name: x.name, bytes });
-          markExam(x.name, x.warnings.length ? "st-warn" : "st-ok",
-                   [`✓ ${name} (${pages} pages)`, ...x.warnings.map((w) => `⚠ ${w}`)].join(" "));
+          markExam(x.name, n.warnings.length ? "st-warn" : "st-ok", noteText(`✓ ${name} (${pages} pages)`, n));
         } catch (e) {
           if (e && e.field) { showErrors({ [e.field]: e.message }); throw e; }  // the same for every file
           failed.push(x.name);
@@ -352,6 +373,7 @@
       log(out, "err", `✗ ${message(e)}`);
     } finally {
       state.busy = false; syncButtons();
+      scheduleNotes();  // the Course or the box may have changed during the run
     }
   }
 
@@ -368,13 +390,14 @@
   }
   window.addEventListener("resize", schedulePreview);
 
-  $("values").addEventListener("change", (e) => { if (e.target.name === "examType") syncOther(); schedulePreview(); });
-  $("values").addEventListener("input", schedulePreview);
+  $("values").addEventListener("change", (e) => { if (e.target.name === "examType") syncOther(); schedulePreview(); scheduleNotes(); });
+  $("values").addEventListener("input", () => { schedulePreview(); scheduleNotes(); });
   $("values").addEventListener("submit", (e) => e.preventDefault());
 
   $("pick-exams").addEventListener("click", () => $("file-exams").click());
   $("file-exams").addEventListener("change", async (e) => { await pickExams([...e.target.files]); e.target.value = ""; });
   dropZone("drop-exams", pickExams);
+  $("strip-own").addEventListener("change", scheduleNotes);
 
   $("make").addEventListener("click", make);
   $("out-where").textContent = canPickDir

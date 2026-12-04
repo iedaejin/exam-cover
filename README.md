@@ -14,9 +14,9 @@ This is a helper made by a professor, not an official site of the school.
 - **The blank cover** comes with this site (`cover/SciTech.Assessment.Cover_2026-27-blank.pdf`, one A4
   page with no page number) and is loaded by itself. The official Word template it is made from is linked
   in step 1 (`cover/SciTech.Assessment.Template_2026-27.docx`).
-- You need **one PDF per version of the exam**, without a cover of its own and without page numbers (the app
-  adds both), with the top 1.4 cm of each page empty (the app writes the header there). For example
-  `midterm-v01.pdf`, `midterm-v02.pdf`, …
+- You need **one PDF per version of the exam**, without a cover of its own. For example `midterm-v01.pdf`,
+  `midterm-v02.pdf`, … The app adds a header and page numbers; if the exam has its own, it covers them
+  (see below). Otherwise leave the top 1.4 cm of each page empty (the app writes the header there).
 
 ## Steps
 
@@ -30,10 +30,10 @@ This is a helper made by a professor, not an official site of the school.
    Date. The date is written as `dd/mm/yyyy`. If a value is too long for its box, the text gets smaller;
    if it still does not fit, the app tells you which field to shorten.
 3. **The exam PDFs.** Choose all the versions at once, or drop them on the box. The table shows each
-   file, its pages, and the total with the cover (the **Num. Pages** written on its cover). It warns
-   you if a PDF already has page numbers, has text in the top 12 mm of a page (where the header goes),
-   has pages that are not A4, or has rotated pages. Files that already end in `-with-cover.pdf` are
-   skipped.
+   file, its pages, and the total with the cover (the **Num. Pages** written on its cover). Its Notes say
+   what the app removes from each exam (its own header and footer, below) and warn you if a PDF still
+   has page numbers, has text in the top 12 mm of a page (where the header goes), has pages that are not
+   A4, or has rotated pages. Files that already end in `-with-cover.pdf` are skipped.
 4. **Make the PDFs.** You get:
    - one PDF per version: `<name>-with-cover.pdf` (for example `midterm-v01-with-cover.pdf`);
    - one PDF with every version in order: `<common name>-all-with-cover.pdf` (for example
@@ -54,6 +54,28 @@ Course and Type of exam on the left (with Other, its text); Group, the version a
 right. The version is the end of the file name: `midterm-v01.pdf` → `v01` (also `_v01` or ` v01`). A
 name without one (`midterm.pdf`) gives no version. If the line is too long, its text gets smaller; if it
 still does not fit, the app asks you to shorten Course, Type of exam or Group.
+
+## The exam's own header and footer
+
+With **Remove each exam's own header and footer** ticked (step 3, on by default), the app covers with
+white, from one side of the page to the other, the lines of text near the top or bottom edge (within
+25 mm) that look like the exam's own header or footer, and writes its own on top. A line counts if it
+
+- is on two or more pages in the same place with the same text, but for the page number, such as
+  `Probability and Statistics — Midterm Exam 2 — Code 963916   Page 2/6`;
+- is that page's number (`Page 2/6`, `2/6`, `2 of 6`, `Page 2` or a lone `2`); or
+- starts with the Course of step 2 (such as a banner at the top of page 2).
+
+A line with a blank to fill in (`Name: ______`) always stays.
+
+A rule just under a header line (or over a footer line) is covered too, up to 10 pt, never as far as the
+next line of text. Other text near the edges, such as a section title or "End of exam.", stays. Check the
+Notes all the same: a line that happens to repeat in the same place (a table heading on two pages, say)
+would be covered too.
+Nothing is made smaller: the exam keeps its size and place. The text that is covered is still inside the
+PDF (it can be selected and copied), but it does not print. Pages that are turned sideways are left as
+they are. The Notes say what is removed, for example: *Removes its own footer on pages 2–6 ("…") and
+header on page 2 ("…").* Untick the box to keep everything.
 
 ## When the school publishes a new cover
 
@@ -79,7 +101,7 @@ the browser settings.
 | `core/pdftext.js` | Reads the text of a PDF with its positions |
 | `core/locate.js` | Finds on the blank cover where each value goes, and checks the cover |
 | `core/assemble.js` | Checks the details and makes the PDF (cover + exam, header, page numbers) |
-| `core/files.js` | Order of the exam PDFs, output names, the version in the header and warnings |
+| `core/files.js` | Order of the exam PDFs, output names, the version in the header, the exam's own header and footer, and warnings |
 | `core/store.js` | What the browser keeps: the cover and the details |
 | `core/constants.js` | Measurements of the 2026-27 cover (Type of exam boxes, footer) and the default cover |
 | `cover/` | The official SciTech 2026-27 blank cover (loaded by default) and its Word template |

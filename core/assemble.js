@@ -21,6 +21,7 @@ EC.assemble = (() => {
   const HEADER = { baseline: 24, rule: 30, size: 9, thickness: 0.5, clear: 34 };
   const HEADER_GAP = 18;  // at least this much between its two sides
   const BLACK = PDFLib.rgb(0, 0, 0);
+  const WHITE = PDFLib.rgb(1, 1, 1);
 
   // NFC: an accent typed or pasted as a separate mark ("i" + U+0301, as in Mac file names) becomes one letter.
   const clean = (s) => String(s ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
@@ -182,9 +183,11 @@ EC.assemble = (() => {
   }
 
   /** The cover (filled in) + the exam's pages, each with the header, all numbered. -> {bytes, pages}.
-   *  version: shown in the header ("v01"; "" for none). Throws an Error if the values are not valid, the
-   *  exam cannot be opened, or a value does not fit (error.field names it). */
-  async function buildExam({ coverBytes, layout, values, examBytes, version = "" }) {
+   *  version: shown in the header ("v01"; "" for none). whiteout: [{page, box: {x, y, w, h}}] (exam page,
+   *  from 1; box in that page's PDF coordinates), as EC.files.ownHeaderFooter gives them: painted white
+   *  before the header and footer, to hide the exam's own. Nothing is scaled. Throws an Error if the values
+   *  are not valid, the exam cannot be opened, or a value does not fit (error.field names it). */
+  async function buildExam({ coverBytes, layout, values, examBytes, version = "", whiteout = [] }) {
     const errors = validate(values);
     const first = Object.keys(errors)[0];
     if (first) { const e = new Error(errors[first]); e.field = first; throw e; }
@@ -201,6 +204,9 @@ EC.assemble = (() => {
     const bold = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
     fillCover(coverPage, layout, values, N, regular, false);
     out.getPages().forEach((page, i) => {
+      for (const { box } of whiteout.filter((w) => w.page === i)) {  // exam page i is page i + 1 here
+        page.drawRectangle({ x: box.x, y: box.y, width: box.w, height: box.h, color: WHITE, borderWidth: 0 });
+      }
       if (i > 0) header(page, values, version, regular, bold);
       footer(page, i + 1, N, regular, bold);
     });
