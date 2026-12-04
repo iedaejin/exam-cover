@@ -39,5 +39,9 @@ EC.C = {
   "A4": [
     595.28,
     841.89
-  ]
+  ],
+  "DEFAULT": {
+    "cover": "cover/SciTech.Assessment.Cover_2026-27-blank.pdf",
+    "template": "cover/SciTech.Assessment.Template_2026-27.docx"
+  }
 };

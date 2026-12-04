@@ -150,6 +150,37 @@ EC.assemble = (() => {
     page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 }, thickness: HEADER.thickness, color: BLACK });
   }
 
+  /** Write the values on the cover page; N: Num. Pages (0: left blank). lenient (the preview): a value that
+   *  is not valid or does not fit is left blank. Otherwise (the PDFs) the values were already validated and
+   *  one that does not fit throws (error.field). */
+  function fillCover(page, layout, values, N, font, lenient) {
+    const errors = lenient ? validate(values) : {};
+    const put = (key, text, spot) => {
+      if (errors[key] || !text) return;
+      try { write(page, font, key, text, spot); } catch (e) { if (!lenient) throw e; }
+    };
+    for (const k of TEXT_KEYS) put(k, clean(values[k]), layout.fields[k]);
+    put("date", formatDate(values.date), layout.fields.date);
+    if (N) put("numPages", String(N), layout.fields.numPages);
+    if (TYPES.includes(values.examType)) cross(page, layout.boxes[values.examType.toLowerCase()]);
+    if (values.examType === "Other") put("otherText", clean(values.otherText), layout.otherLine);
+  }
+
+  /** The cover alone, filled with whatever values are valid so far, for the preview: -> PDF bytes (one
+   *  page). pages: the exam's pages (Num. Pages = pages + 1, and "Page 1 of N"); 0 leaves them blank. */
+  async function previewCover({ coverBytes, layout, values, pages = 0 }) {
+    const cover = await PDFLib.PDFDocument.load(coverBytes);
+    const out = await PDFLib.PDFDocument.create();
+    const [page] = await out.copyPages(cover, [0]);
+    out.addPage(page);
+    const regular = await out.embedFont(PDFLib.StandardFonts.Helvetica);
+    const bold = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    const N = pages > 0 ? pages + 1 : 0;
+    fillCover(page, layout, values || {}, N, regular, true);
+    if (N) footer(page, 1, N, regular, bold);
+    return out.save();
+  }
+
   /** The cover (filled in) + the exam's pages, each with the header, all numbered. -> {bytes, pages}.
    *  version: shown in the header ("v01"; "" for none). Throws an Error if the values are not valid, the
    *  exam cannot be opened, or a value does not fit (error.field names it). */
@@ -168,11 +199,7 @@ EC.assemble = (() => {
 
     const regular = await out.embedFont(PDFLib.StandardFonts.Helvetica);
     const bold = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
-    for (const k of TEXT_KEYS) write(coverPage, regular, k, clean(values[k]), layout.fields[k]);
-    write(coverPage, regular, "date", formatDate(values.date), layout.fields.date);
-    write(coverPage, regular, "numPages", String(N), layout.fields.numPages);
-    cross(coverPage, layout.boxes[values.examType.toLowerCase()]);
-    if (values.examType === "Other") write(coverPage, regular, "otherText", clean(values.otherText), layout.otherLine);
+    fillCover(coverPage, layout, values, N, regular, false);
     out.getPages().forEach((page, i) => {
       if (i > 0) header(page, values, version, regular, bold);
       footer(page, i + 1, N, regular, bold);
@@ -190,5 +217,5 @@ EC.assemble = (() => {
     return out.save();
   }
 
-  return { HEADER, formatDate, validate, buildExam, buildAll };
+  return { HEADER, formatDate, validate, previewCover, buildExam, buildAll };
 })();

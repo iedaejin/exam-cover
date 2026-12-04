@@ -1,30 +1,30 @@
 # Exam Cover
 
-Fill in the blank exam cover once and put it in front of each version of your exam. The app writes the
+Fill in the official exam cover and put it in front of each version of your exam. The app writes the
 exam details on the cover, adds the exam's own pages after it, sets **Num. Pages**, writes a header at
 the top of every exam page and "Page X of N" at the bottom right of every page.
 
-Everything runs in your browser. Your exams and the cover are never uploaded: the page has no server,
-and it keeps the cover and the exam details only in this browser.
+Everything runs in your browser. Your exams are never uploaded: the page has no server, and it keeps the
+exam details (and a cover you choose yourself) only in this browser.
 
 This is a helper made by a professor, not an official site of the school.
 
 ## Before you start
 
-You need two things:
-
-- **The blank cover PDF.** It is shared inside the school (for example on SharePoint or Dropbox). It is
-  not on this site. For 2026-27 it is called `SciTech.Assessment.Cover_2026-27-blank.pdf`. It is one
-  A4 page with no page number.
-- **One PDF per version of the exam**, without a cover of its own and without page numbers (the app
+- **The blank cover** comes with this site (`cover/SciTech.Assessment.Cover_2026-27-blank.pdf`, one A4
+  page with no page number) and is loaded by itself. The official Word template it is made from is linked
+  in step 1 (`cover/SciTech.Assessment.Template_2026-27.docx`).
+- You need **one PDF per version of the exam**, without a cover of its own and without page numbers (the app
   adds both), with the top 1.4 cm of each page empty (the app writes the header there). For example
   `midterm-v01.pdf`, `midterm-v02.pdf`, …
 
 ## Steps
 
-1. **The blank cover.** Click **Choose the blank cover PDF…** and choose it. The app checks that it is
-   the blank cover: one A4 page, all the labels (Program:, Course:, Type of exam:, …) and no page
-   number. The browser keeps it, so next time this step is already done.
+1. **The cover.** The site's blank cover is already loaded. **Preview** shows it filled in with your
+   details as you type them (Num. Pages and "Page 1 of N" once you choose the exam PDFs). To use another
+   cover, for example a newer one from the school, click **Change cover…**: the app checks that it is a
+   blank cover (one A4 page, all the labels such as Program:, Course:, Type of exam:, and no page number)
+   and this browser keeps it. **Use the default cover** goes back to the site's one.
 2. **Exam details.** Fill in all 11 fields: Program, Academic Year, Semester, Course, Program Year,
    Group, Campus, Type of exam (with its text if you choose Other), Professor, Total time allowed and
    Date. The date is written as `dd/mm/yyyy`. If a value is too long for its box, the text gets smaller;
@@ -57,16 +57,19 @@ still does not fit, the app asks you to shorten Course, Type of exam or Group.
 
 ## When the school publishes a new cover
 
-Click **Change cover…** in step 1 and choose the new blank cover. If its layout has changed (for
-example the Type of exam boxes moved), the app refuses it and says why: the app then needs an update.
+This site is updated with it. Meanwhile, click **Change cover…** in step 1 and choose the new blank cover.
+If its layout has changed (for example the Type of exam boxes moved), the app refuses it and says why: the
+app then needs an update.
 
 ## Open it
 
 - Online: the GitHub Pages link of this repository.
-- Offline: download this folder and double-click `index.html`.
+- Offline: download this folder and double-click `index.html`. Opened that way, the browser does not let
+  the page read its own cover: choose `cover/SciTech.Assessment.Cover_2026-27-blank.pdf` once with
+  **Change cover…**.
 
-The browser keeps the cover and the details per site: the online page and a local copy each ask for
-the cover once. To forget them, clear this site's data in the browser settings.
+The browser keeps the details (and a cover you chose) per site. To forget them, clear this site's data in
+the browser settings.
 
 ## Files
 
@@ -78,5 +81,6 @@ the cover once. To forget them, clear this site's data in the browser settings.
 | `core/assemble.js` | Checks the details and makes the PDF (cover + exam, header, page numbers) |
 | `core/files.js` | Order of the exam PDFs, output names, the version in the header and warnings |
 | `core/store.js` | What the browser keeps: the cover and the details |
-| `core/constants.js` | Measurements of the 2026-27 cover (Type of exam boxes, footer) |
+| `core/constants.js` | Measurements of the 2026-27 cover (Type of exam boxes, footer) and the default cover |
+| `cover/` | The official SciTech 2026-27 blank cover (loaded by default) and its Word template |
 | `lib/` | [pdf.js](https://github.com/mozilla/pdf.js) (Apache-2.0), [pdf-lib](https://github.com/Hopding/pdf-lib) (MIT), [JSZip](https://github.com/Stuk/jszip) (MIT) |

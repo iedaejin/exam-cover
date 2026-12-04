@@ -17,15 +17,25 @@
 
   <main>
     <section class="card" id="step-cover">
-      <h2><span class="num">1</span> The blank cover</h2>
-      <p>The blank cover PDF is shared inside the school (it is not on this site). Choose it once: this browser
-        keeps it for next time.</p>
+      <h2><span class="num">1</span> The cover</h2>
+      <p>The official SciTech blank cover comes with this site and is loaded by itself. Click
+        <strong>Preview</strong> to see it with your details. To use another one (for example a newer cover
+        from the school), choose it with <strong>Change cover…</strong>: this browser keeps it for next time.</p>
+      <div id="cover-log" class="log" aria-live="polite" hidden></div>
+      <div class="row">
+        <button type="button" id="preview-cover" aria-expanded="false" aria-controls="cover-preview" disabled>Preview</button>
+        <button type="button" id="default-cover" hidden>Use the default cover</button>
+        <span class="hint" id="template-wrap" hidden>Word template: <a id="template-link" download></a></span>
+      </div>
+      <div id="cover-preview" class="preview" hidden>
+        <div id="preview-page" class="preview-page"></div>
+        <p id="preview-note" class="hint" aria-live="polite"></p>
+      </div>
       <div class="drop" id="drop-cover">
-        <button type="button" id="pick-cover">Choose the blank cover PDF…</button>
-        <span class="hint">or drop it here</span>
+        <button type="button" id="pick-cover">Change cover…</button>
+        <span class="hint">or drop a cover PDF here</span>
         <input type="file" id="file-cover" accept=".pdf,application/pdf" hidden>
       </div>
-      <div id="cover-log" class="log" aria-live="polite" hidden></div>
     </section>
 
     <section class="card" id="step-values">
@@ -96,7 +106,8 @@
     </section>
   </main>
 
-  <footer>When the school publishes a new blank cover, choose it again in step 1.</footer>
+  <footer>When the school publishes a new blank cover, this site is updated; meanwhile you can choose it in
+    step 1 with Change cover….</footer>
 
   <script src="lib/jszip.min.js"></script>
   <script src="lib/pdf-lib.min.js"></script>

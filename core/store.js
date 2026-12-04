@@ -44,6 +44,12 @@ EC.store = (() => {
     }
   };
 
+  /** Forget the kept cover (back to the site's default). Never throws. */
+  api.clearCover = async () => {
+    memory = null;
+    try { await run("readwrite", (s) => s.delete(KEY)); } catch (e) { /* nothing kept: nothing to forget */ }
+  };
+
   /** -> {bytes: Uint8Array, name} or null. Never throws. */
   api.loadCover = async () => {
     try {

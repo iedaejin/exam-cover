@@ -59,6 +59,9 @@ tr.st-skip { color: var(--muted); }
 .log { margin-top: 10px; font-size: .9rem; border-left: 3px solid var(--line); padding: 4px 10px; }
 .log div { margin: 2px 0; }
 .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+.preview { margin-top: 10px; }
+.preview-page canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .15); background: #fff; }
 progress { width: 100%; margin-top: 10px; }
 progress, input[type=radio] { accent-color: var(--accent); }
 footer { color: var(--muted); font-size: .85rem; padding-bottom: 28px; }

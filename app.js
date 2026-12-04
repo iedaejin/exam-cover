@@ -7,7 +7,7 @@
                 "otherText", "professor", "timeAllowed", "date"];
 
   const state = {
-    cover: null,   // {bytes, name, layout}
+    cover: null,   // {bytes, name, layout, isDefault}
     exams: [],     // [{name, bytes, pages, warnings, error}] in natural order
     skipped: [],   // [{name, reason}]
     loading: false,  // reading exam PDFs: Make waits for the whole list
@@ -50,23 +50,45 @@
     });
   }
 
-  // ---------- step 1: the blank cover ----------
-  let coverSeq = 0;  // the latest cover asked for wins (a pick made while the kept cover is still loading)
-  async function useCover(bytes, name, fromStore) {
+  // ---------- step 1: the cover ----------
+  // The site's own blank cover (EC.C.DEFAULT) is used unless this browser keeps a different one that the
+  // user chose. A kept cover identical to the default is forgotten, so a newer default reaches everyone.
+  let coverSeq = 0;  // the latest cover asked for wins (a pick made while another is still loading)
+  const DEFAULT = (EC.C && EC.C.DEFAULT) || {};
+  const sameBytes = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+  /** The site's default cover: {bytes, name}, or null when the page cannot read it (opened from disk:
+   *  browsers refuse to read files from a page on file://, so it is not even tried). */
+  async function fetchDefault() {
+    if (!DEFAULT.cover || location.protocol === "file:") return null;
+    try {
+      const r = await fetch(DEFAULT.cover, { cache: "no-cache" });
+      if (!r.ok) return null;
+      return { bytes: new Uint8Array(await r.arrayBuffer()), name: DEFAULT.cover.split("/").pop() };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /** source: "default" (the site's), "kept" (this browser's) or "picked" (just chosen). */
+  async function useCover(bytes, name, source) {
     const out = $("cover-log");
     const seq = ++coverSeq;
     try {
       const layout = EC.locate.checkCover(await EC.pdftext.read(bytes));
       if (seq !== coverSeq) return;
       clear(out);
-      state.cover = { bytes, name, layout };
-      if (!fromStore) await EC.store.saveCover(bytes, name);
-      log(out, "ok", `✓ Cover: ${name || "blank cover"}${fromStore ? " (kept in this browser)" : ""}.`);
-      if (!EC.store.persistent) {
+      state.cover = { bytes, name, layout, isDefault: source === "default" };
+      if (source === "picked") await EC.store.saveCover(bytes, name);
+      if (source === "default") await EC.store.clearCover();
+      log(out, "ok", source === "default" ? `✓ Default cover: ${name} (from this site).`
+                     : `✓ Your cover: ${name || "blank cover"}${source === "kept" ? " (kept in this browser)" : ""}.`);
+      if (source === "picked" && !EC.store.persistent) {
         log(out, "warn", "⚠ This browser does not keep files for this page: you will have to choose the cover " +
                          "again next time. The PDFs are made all the same.");
       }
-      $("pick-cover").textContent = "Change cover…";
+      syncCover();
+      schedulePreview();
     } catch (e) {
       if (seq !== coverSeq) return;
       clear(out);
@@ -78,7 +100,79 @@
   async function pickCover(files) {
     if (state.busy) return;  // the PDFs being made keep the cover they started with
     const f = files[0];
-    if (f) await useCover(new Uint8Array(await f.arrayBuffer()), f.name, false);
+    if (f) await useCover(new Uint8Array(await f.arrayBuffer()), f.name, "picked");
+  }
+
+  async function useDefault() {
+    if (state.busy) return;
+    const def = await fetchDefault();
+    if (def) await useCover(def.bytes, def.name, "default");
+    else log($("cover-log"), "err", "✗ The default cover cannot be read when the page is opened from disk: " +
+                                    `choose ${DEFAULT.cover} from the app's folder with Change cover….`);
+  }
+
+  async function startCover() {
+    const [kept, def] = await Promise.all([EC.store.loadCover(), fetchDefault()]);
+    if (coverSeq !== 0) return;  // the user chose a cover meanwhile
+    if (kept && !(def && sameBytes(kept.bytes, def.bytes))) return useCover(kept.bytes, kept.name, "kept");
+    if (def) return useCover(def.bytes, def.name, "default");
+    log($("cover-log"), "warn", "⚠ Opened from disk, this page cannot load its own cover: choose " +
+                                `${DEFAULT.cover || "the blank cover PDF"} from the app's folder with Change cover….`);
+  }
+
+  /** The buttons that depend on the cover in use. */
+  function syncCover() {
+    $("preview-cover").disabled = !state.cover;
+    $("default-cover").hidden = !state.cover || state.cover.isDefault || !DEFAULT.cover || location.protocol === "file:";
+  }
+
+  // The preview: the cover filled with the valid details so far, drawn by pdf.js into a new canvas each
+  // time (the latest request wins), with Num. Pages from the first exam that opens.
+  let previewSeq = 0, previewTimer = 0;
+  function schedulePreview() {
+    if ($("cover-preview").hidden) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(renderPreview, 250);
+  }
+
+  async function renderPreview() {
+    if ($("cover-preview").hidden || !state.cover) return;
+    const seq = ++previewSeq;
+    const box = $("preview-page"), note = $("preview-note");
+    const first = state.exams.find((x) => !x.error);
+    try {
+      const bytes = await EC.assemble.previewCover({ coverBytes: state.cover.bytes, layout: state.cover.layout,
+                                                    values: readValues(), pages: first ? first.pages : 0 });
+      const task = pdfjsLib.getDocument({ data: bytes, isEvalSupported: false, verbosity: 0 });
+      try {
+        const page = await (await task.promise).getPage(1);
+        const width = box.clientWidth || 600;
+        const ratio = window.devicePixelRatio || 1;
+        const viewport = page.getViewport({ scale: (width / page.getViewport({ scale: 1 }).width) * ratio });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", "Preview of the cover with the exam details");
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        if (seq !== previewSeq) return;
+        box.replaceChildren(canvas);
+      } finally {
+        await task.destroy();
+      }
+      note.textContent = (first ? `Num. Pages and "Page 1 of N" for ${first.name}. `
+                                : "Num. Pages is filled in once you choose the exam PDFs (step 3). ") +
+                         "Fields that are empty or not valid yet are left blank.";
+    } catch (e) {
+      if (seq === previewSeq) note.textContent = `The preview cannot be shown: ${message(e)}`;
+    }
+  }
+
+  function togglePreview() {
+    const panel = $("cover-preview"), open = panel.hidden;
+    panel.hidden = !open;
+    $("preview-cover").textContent = open ? "Hide preview" : "Preview";
+    $("preview-cover").setAttribute("aria-expanded", String(open));
+    if (open) renderPreview();
   }
 
   // ---------- step 2: exam details ----------
@@ -155,6 +249,7 @@
         state.loading = false; syncButtons();
         status.hidden = true;
         refreshExams();
+        schedulePreview();
       }
     }
   }
@@ -264,8 +359,17 @@
   $("pick-cover").addEventListener("click", () => $("file-cover").click());
   $("file-cover").addEventListener("change", async (e) => { await pickCover([...e.target.files]); e.target.value = ""; });
   dropZone("drop-cover", pickCover);
+  $("preview-cover").addEventListener("click", togglePreview);
+  $("default-cover").addEventListener("click", useDefault);
+  if (DEFAULT.template) {
+    $("template-link").href = DEFAULT.template;
+    $("template-link").textContent = DEFAULT.template.split("/").pop();
+    $("template-wrap").hidden = false;
+  }
+  window.addEventListener("resize", schedulePreview);
 
-  $("values").addEventListener("change", (e) => { if (e.target.name === "examType") syncOther(); });
+  $("values").addEventListener("change", (e) => { if (e.target.name === "examType") syncOther(); schedulePreview(); });
+  $("values").addEventListener("input", schedulePreview);
   $("values").addEventListener("submit", (e) => e.preventDefault());
 
   $("pick-exams").addEventListener("click", () => $("file-exams").click());
@@ -278,5 +382,5 @@
     : "They are downloaded together as a ZIP.";
 
   fillValues(EC.store.loadValues());
-  EC.store.loadCover().then((c) => { if (c && coverSeq === 0) useCover(c.bytes, c.name, true); });
+  startCover();
 })();
