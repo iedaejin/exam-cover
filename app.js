@@ -224,7 +224,7 @@
       for (const x of exams) {
         try {
           const { bytes, pages } = await EC.assemble.buildExam({
-            coverBytes: cover.bytes, layout: cover.layout, values, examBytes: x.bytes });
+            coverBytes: cover.bytes, layout: cover.layout, values, examBytes: x.bytes, version: EC.files.version(x.name) });
           const name = EC.files.outputName(x.name);
           await put(name, bytes);
           made.push({ name: x.name, bytes });

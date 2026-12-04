@@ -1,5 +1,6 @@
 // The form's checks, and the PDF: the cover filled in, followed by the exam's own pages (copied as they
-// are, still text and vectors), with "Page X of N" on every page. pdf-lib (globalThis.PDFLib). No DOM.
+// are, still text and vectors) with a header on each, and "Page X of N" on every page.
+// pdf-lib (globalThis.PDFLib). No DOM.
 globalThis.EC = globalThis.EC || {};
 
 EC.assemble = (() => {
@@ -14,6 +15,12 @@ EC.assemble = (() => {
   const TYPES = ["Quiz", "Midterm", "Final", "Other"];
   // What Helvetica can write in a PDF without embedding a font (WinAnsi): Latin-1 plus a few signs.
   const NOT_WINANSI = /[^\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/u;
+
+  // The header on the exam pages, in pt below the top edge of the page as it is seen. clear: how far down
+  // from the top an exam page must be empty for the header (EC.files warns about text above it).
+  const HEADER = { baseline: 24, rule: 30, size: 9, thickness: 0.5, clear: 34 };
+  const HEADER_GAP = 18;  // at least this much between its two sides
+  const BLACK = PDFLib.rgb(0, 0, 0);
 
   // NFC: an accent typed or pasted as a separate mark ("i" + U+0301, as in Mac file names) becomes one letter.
   const clean = (s) => String(s ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
@@ -71,7 +78,7 @@ EC.assemble = (() => {
   function write(page, font, key, text, spot) {
     for (let size = spot.size; size >= EC.C.MIN_SIZE - 1e-9; size -= 0.5) {
       if (font.widthOfTextAtSize(text, size) <= spot.maxWidth) {
-        page.drawText(text, { x: spot.x, y: spot.y, size, font, color: PDFLib.rgb(0, 0, 0) });
+        page.drawText(text, { x: spot.x, y: spot.y, size, font, color: BLACK });
         return;
       }
     }
@@ -82,32 +89,71 @@ EC.assemble = (() => {
 
   function cross(page, b) {
     const line = (x0, y0, x1, y1) => page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 },
-                                                     thickness: 1, color: PDFLib.rgb(0, 0, 0) });
+                                                     thickness: 1, color: BLACK });
     line(b.x + 1, b.y + 1, b.x + b.side - 1, b.y + b.side - 1);
     line(b.x + 1, b.y + b.side - 1, b.x + b.side - 1, b.y + 1);
   }
 
-  /** "Page n of N" at the bottom right of the page as it is seen, also on a rotated page (/Rotate): the
-   *  point is turned into the page's own coordinates and the text turned by the same angle. */
-  function footer(page, n, N, regular, bold) {
-    const { size, rightGap, baseline } = EC.C.FOOTER;
-    const parts = [["Page ", regular], [String(n), bold], [" of ", regular], [String(N), bold]];
+  /** The page as it is seen: its width and height, and at(u, v), which turns a point of the page as seen
+   *  (origin at its bottom-left) into the page's own coordinates: on a rotated page (/Rotate) and on one
+   *  whose crop box does not start at 0, 0 too. Text drawn there is turned by rot. */
+  function seen(page) {
     const rot = ((page.getRotation().angle % 360) + 360) % 360;
     const { x: bx, y: by, width: W, height: H } = page.getCropBox();
-    const seenWidth = rot === 90 || rot === 270 ? H : W;
-    const toPage = (u, v) => (rot === 90 ? [bx + W - v, by + u] : rot === 180 ? [bx + W - u, by + H - v]
-                              : rot === 270 ? [bx + v, by + H - u] : [bx + u, by + v]);
-    let u = seenWidth - rightGap - parts.reduce((w, [t, f]) => w + f.widthOfTextAtSize(t, size), 0);
+    const sideways = rot === 90 || rot === 270;
+    const at = (u, v) => (rot === 90 ? [bx + W - v, by + u] : rot === 180 ? [bx + W - u, by + H - v]
+                          : rot === 270 ? [bx + v, by + H - u] : [bx + u, by + v]);
+    return { rot, width: sideways ? H : W, height: sideways ? W : H, at };
+  }
+
+  const widthOf = (parts, size) => parts.reduce((w, [t, f]) => w + f.widthOfTextAtSize(t, size), 0);
+
+  /** parts: [[text, font]], one after the other from (u, v) of the page as seen. */
+  function drawParts(page, s, parts, u, v, size) {
     for (const [text, font] of parts) {
-      const [x, y] = toPage(u, baseline);
-      page.drawText(text, { x, y, size, font, rotate: PDFLib.degrees(rot), color: PDFLib.rgb(0, 0, 0) });
+      const [x, y] = s.at(u, v);
+      page.drawText(text, { x, y, size, font, rotate: PDFLib.degrees(s.rot), color: BLACK });
       u += font.widthOfTextAtSize(text, size);
     }
   }
 
-  /** The cover (filled in) + the exam's pages, numbered. -> {bytes, pages}. Throws an Error if the values
-   *  are not valid, the exam cannot be opened, or a value does not fit (error.field names it). */
-  async function buildExam({ coverBytes, layout, values, examBytes }) {
+  /** "Page n of N" at the bottom right of the page as it is seen. */
+  function footer(page, n, N, regular, bold) {
+    const { size, rightGap, baseline } = EC.C.FOOTER;
+    const parts = [["Page ", regular], [String(n), bold], [" of ", regular], [String(N), bold]];
+    const s = seen(page);
+    drawParts(page, s, parts, s.width - rightGap - widthOf(parts, size), baseline, size);
+  }
+
+  /** At the top of the page as it is seen: "Course — Type of exam" on the left, "Group … · version · date" on
+   *  the right, and a rule under them, between the footer's margins. Both sides shrink together until they
+   *  fit; an Error (field "course") if they do not fit even at EC.C.MIN_SIZE. */
+  function header(page, values, version, regular, bold) {
+    const s = seen(page), side = EC.C.FOOTER.rightGap;
+    const type = values.examType === "Other" ? clean(values.otherText) : values.examType;
+    const left = [[clean(values.course), bold], [` — ${type}`, regular]];
+    const right = [[[`Group ${clean(values.group)}`, clean(version), formatDate(values.date)].filter(Boolean).join(" · "),
+                    regular]];
+    let size = HEADER.size;
+    while (widthOf(left, size) + HEADER_GAP + widthOf(right, size) > s.width - 2 * side) {
+      size -= 0.5;
+      if (size < EC.C.MIN_SIZE - 1e-9) {
+        const e = new Error("The page header (Course, Type of exam and Group) is too long: shorten one of them.");
+        e.field = "course";
+        throw e;
+      }
+    }
+    const top = s.height;
+    drawParts(page, s, left, side, top - HEADER.baseline, size);
+    drawParts(page, s, right, s.width - side - widthOf(right, size), top - HEADER.baseline, size);
+    const [x0, y0] = s.at(side, top - HEADER.rule), [x1, y1] = s.at(s.width - side, top - HEADER.rule);
+    page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 }, thickness: HEADER.thickness, color: BLACK });
+  }
+
+  /** The cover (filled in) + the exam's pages, each with the header, all numbered. -> {bytes, pages}.
+   *  version: shown in the header ("v01"; "" for none). Throws an Error if the values are not valid, the
+   *  exam cannot be opened, or a value does not fit (error.field names it). */
+  async function buildExam({ coverBytes, layout, values, examBytes, version = "" }) {
     const errors = validate(values);
     const first = Object.keys(errors)[0];
     if (first) { const e = new Error(errors[first]); e.field = first; throw e; }
@@ -127,7 +173,10 @@ EC.assemble = (() => {
     write(coverPage, regular, "numPages", String(N), layout.fields.numPages);
     cross(coverPage, layout.boxes[values.examType.toLowerCase()]);
     if (values.examType === "Other") write(coverPage, regular, "otherText", clean(values.otherText), layout.otherLine);
-    out.getPages().forEach((page, i) => footer(page, i + 1, N, regular, bold));
+    out.getPages().forEach((page, i) => {
+      if (i > 0) header(page, values, version, regular, bold);
+      footer(page, i + 1, N, regular, bold);
+    });
     return { bytes: await out.save(), pages: N };
   }
 
@@ -141,5 +190,5 @@ EC.assemble = (() => {
     return out.save();
   }
 
-  return { formatDate, validate, buildExam, buildAll };
+  return { HEADER, formatDate, validate, buildExam, buildAll };
 })();

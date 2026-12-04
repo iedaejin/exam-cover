@@ -5,8 +5,9 @@
 globalThis.EC = globalThis.EC || {};
 
 EC.pdftext = (() => {
-  /** bytes: Uint8Array -> {numPages, pages: [{w, h, rotate, items: [{str, x, y, w, size}]}]}
-   *  x, y: start and baseline of each text item. Throws (rejects) if the PDF cannot be read. */
+  /** bytes: Uint8Array -> {numPages, pages: [{w, h, x0, y0, rotate, items: [{str, x, y, w, size}]}]}
+   *  x0, y0: bottom-left corner of the visible page (crop box); x, y: start and baseline of each text item.
+   *  Throws (rejects) if the PDF cannot be read. */
   async function read(bytes) {
     // pdf.js takes ownership of the buffer it is given: pass a copy so the caller keeps its bytes.
     // verbosity 0: only errors. Reading text needs no glyphs, so the warning about the standard fonts
@@ -23,7 +24,7 @@ EC.pdftext = (() => {
           .filter((it) => typeof it.str === "string" && it.str.length > 0)
           .map((it) => ({ str: it.str, x: it.transform[4], y: it.transform[5], w: it.width,
                           size: Math.hypot(it.transform[0], it.transform[1]) }));
-        pages.push({ w: x1 - x0, h: y1 - y0, rotate: page.rotate || 0, items });
+        pages.push({ w: x1 - x0, h: y1 - y0, x0, y0, rotate: page.rotate || 0, items });
         page.cleanup();
       }
       return { numPages: doc.numPages, pages };
