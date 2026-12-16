@@ -40,22 +40,22 @@
 
     <section class="card" id="step-values">
       <h2><span class="num">2</span> Exam details</h2>
-      <p class="hint">All fields are required. They are kept in this browser when you make the PDFs.</p>
+      <p class="hint">All fields are required. They are kept in this browser when you make the PDFs. In a list, “Other…” lets you type a value that is not there.</p>
       <form id="values" class="form" novalidate>
-        <label for="v-program">Program</label>
-        <div><input id="v-program" name="program" autocomplete="off"><small class="field-err" id="e-program"></small></div>
-        <label for="v-academicYear">Academic Year</label>
-        <div><input id="v-academicYear" name="academicYear" placeholder="2026-27" autocomplete="off"><small class="field-err" id="e-academicYear"></small></div>
-        <label for="v-semester">Semester</label>
-        <div><input id="v-semester" name="semester" autocomplete="off"><small class="field-err" id="e-semester"></small></div>
+        <label for="s-program">Program</label>
+        <div><select id="s-program" class="drop" data-key="program"></select><input id="v-program" name="program" aria-label="Program (other)" placeholder="Type it here" autocomplete="off" hidden><small class="field-err" id="e-program"></small></div>
+        <label for="s-academicYear">Academic Year</label>
+        <div><select id="s-academicYear" class="drop" data-key="academicYear"></select><input id="v-academicYear" name="academicYear" aria-label="Academic Year (other)" placeholder="Type it here" autocomplete="off" hidden><small class="field-err" id="e-academicYear"></small></div>
+        <label for="s-semester">Semester</label>
+        <div><select id="s-semester" class="drop" data-key="semester"></select><input id="v-semester" name="semester" aria-label="Semester (other)" placeholder="Type it here" autocomplete="off" hidden><small class="field-err" id="e-semester"></small></div>
         <label for="v-course">Course</label>
         <div><input id="v-course" name="course" autocomplete="off"><small class="field-err" id="e-course"></small></div>
-        <label for="v-programYear">Program Year</label>
-        <div><input id="v-programYear" name="programYear" autocomplete="off"><small class="field-err" id="e-programYear"></small></div>
+        <label for="s-programYear">Program Year</label>
+        <div><select id="s-programYear" class="drop" data-key="programYear"></select><input id="v-programYear" name="programYear" aria-label="Program Year (other)" placeholder="Type it here" autocomplete="off" hidden><small class="field-err" id="e-programYear"></small></div>
         <label for="v-group">Group</label>
         <div><input id="v-group" name="group" autocomplete="off"><small class="field-err" id="e-group"></small></div>
-        <label for="v-campus">Campus</label>
-        <div><input id="v-campus" name="campus" autocomplete="off"><small class="field-err" id="e-campus"></small></div>
+        <label for="s-campus">Campus</label>
+        <div><select id="s-campus" class="drop" data-key="campus"></select><input id="v-campus" name="campus" aria-label="Campus (other)" placeholder="Type it here" autocomplete="off" hidden><small class="field-err" id="e-campus"></small></div>
         <span class="label" id="l-examType">Type of exam</span>
         <div>
           <div class="radios" role="radiogroup" aria-labelledby="l-examType">

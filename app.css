@@ -38,7 +38,9 @@ button:disabled { opacity: .5; cursor: default; }
 .form > label, .form > .label { padding-top: 6px; font-weight: 600; }
 .form input:not([type=radio]) { width: 100%; font: inherit; padding: 5px 8px; border: 1px solid var(--line);
   border-radius: 6px; background: var(--card); color: var(--ink); }
-.form input[aria-invalid=true] { border-color: var(--err); }
+.form select { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+.form select + input { margin-top: 6px; }
+.form [aria-invalid=true] { border-color: var(--err); }
 .radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding-top: 6px; }
 .radios #v-otherText { width: auto; flex: 1 1 12em; }
 .check { display: flex; align-items: center; gap: 6px; }

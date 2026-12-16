@@ -187,8 +187,62 @@
     return v;
   }
 
+  // The dropdowns (Program, Academic Year, Semester, Program Year, Campus): each one sets the text box after
+  // it, which holds the value (readValues and the storage read only the box). "Other…" shows the box to type
+  // a value that is not in the list; a kept value that is not in the list comes back as Other.
+  const OTHER = "\u0000other";
+  const O = EC.assemble.OPTIONS;
+  const listed = (xs) => xs.map((x) => ({ label: x, value: x }));
+  const CHOICES = {
+    program: () => O.program,
+    academicYear: () => listed(EC.assemble.academicYears()),
+    semester: () => listed(O.semester),
+    programYear: () => listed(EC.assemble.programYears($("v-program").value)),
+    campus: () => listed(O.campus),
+  };
+  const DROPS = Object.keys(CHOICES);
+  const flat = (k) => CHOICES[k]().flatMap((x) => x.items || [x]).map((x) => x.value);
+
+  function option(label, value) {
+    const o = document.createElement("option");
+    o.textContent = label; o.value = value;
+    return o;
+  }
+
+  /** Fill dropdown k with its choices and show the value its box holds (Other if it is not listed). */
+  function buildDrop(k) {
+    const sel = $(`s-${k}`), box = $(`v-${k}`);
+    const wasOther = sel.value === OTHER;
+    sel.replaceChildren(option("Choose…", ""));
+    for (const c of CHOICES[k]()) {
+      if (!c.items) { sel.append(option(c.label, c.value)); continue; }
+      const g = document.createElement("optgroup");
+      g.label = c.label;
+      g.append(...c.items.map((x) => option(x.label, x.value)));
+      sel.append(g);
+    }
+    sel.append(option("Other…", OTHER));
+    const v = box.value;
+    if (flat(k).includes(v) && !(wasOther && v)) sel.value = v;
+    else sel.value = v || wasOther ? OTHER : "";
+    box.hidden = sel.value !== OTHER;
+  }
+
+  function pickDrop(k) {
+    const sel = $(`s-${k}`), box = $(`v-${k}`);
+    box.hidden = sel.value !== OTHER;
+    box.value = sel.value === OTHER ? "" : sel.value;
+    if (sel.value === OTHER) box.focus();
+    if (k === "program") {  // its Program Years; a year the new program does not have is cleared
+      const year = $("v-programYear");
+      const years = EC.assemble.programYears(box.value);
+      if ($("s-programYear").value !== OTHER && !years.includes(year.value)) year.value = years.length === 1 ? years[0] : "";
+      buildDrop("programYear");
+    }
+  }
+
   function fillValues(v) {
-    if (!v) return;
+    if (!v) { DROPS.forEach(buildDrop); return; }
     const form = $("values");
     for (const k of KEYS) {
       if (k === "examType") {
@@ -196,6 +250,7 @@
         if (r) r.checked = true;
       } else if (typeof v[k] === "string") form.elements[k].value = v[k];
     }
+    DROPS.forEach(buildDrop);  // Program first: Program Year's list depends on it
     syncOther();
   }
 
@@ -209,10 +264,13 @@
       const el = $(`e-${k}`), input = k === "examType" ? null : $(`v-${k}`);
       el.textContent = errors[k] || "";
       if (input) input.setAttribute("aria-invalid", errors[k] ? "true" : "false");
+      if (DROPS.includes(k)) $(`s-${k}`).setAttribute("aria-invalid", errors[k] ? "true" : "false");
     }
     const first = KEYS.find((k) => errors[k]);
     if (first) {
-      const input = first === "examType" ? $("values").querySelector('input[name="examType"]') : $(`v-${first}`);
+      const box = first === "examType" ? null : $(`v-${first}`);
+      const input = first === "examType" ? $("values").querySelector('input[name="examType"]')
+                  : box.hidden ? $(`s-${first}`) : box;
       input.focus();
       input.scrollIntoView({ block: "center", behavior: "smooth" });
     }
@@ -390,6 +448,7 @@
   }
   window.addEventListener("resize", schedulePreview);
 
+  for (const k of DROPS) $(`s-${k}`).addEventListener("change", () => pickDrop(k));  // before the form hears it
   $("values").addEventListener("change", (e) => { if (e.target.name === "examType") syncOther(); schedulePreview(); scheduleNotes(); });
   $("values").addEventListener("input", () => { schedulePreview(); scheduleNotes(); });
   $("values").addEventListener("submit", (e) => e.preventDefault());

@@ -29,6 +29,10 @@ This is a helper made by a professor, not an official site of the school.
    Group, Campus, Type of exam (with its text if you choose Other), Professor, Total time allowed and
    Date. The date is written as `dd/mm/yyyy`. If a value is too long for its box, the text gets smaller;
    if it still does not fit, the app tells you which field to shorten.
+   Program, Academic Year, Semester, Program Year and Campus are lists. The Program list shows the full
+   name, but the cover gets the acronym (BAM, BBA + BDBA, IMBA + MBDS…): the Program box is too narrow
+   for the full name. Program Year offers the years of the chosen program. **Other…** at the end of each
+   list opens a box to type a value that is not there. The lists are `OPTIONS` in `core/assemble.js`.
 3. **The exam PDFs.** Choose all the versions at once, or drop them on the box. The table shows each
    file, its pages, and the total with the cover (the **Num. Pages** written on its cover). Its Notes say
    what the app removes from each exam (its own header and footer, below) and warn you if a PDF still
@@ -100,7 +104,7 @@ the browser settings.
 | `index.html`, `app.js`, `app.css` | The page |
 | `core/pdftext.js` | Reads the text of a PDF with its positions |
 | `core/locate.js` | Finds on the blank cover where each value goes, and checks the cover |
-| `core/assemble.js` | Checks the details and makes the PDF (cover + exam, header, page numbers) |
+| `core/assemble.js` | The lists of the dropdowns; checks the details and makes the PDF (cover + exam, header, page numbers) |
 | `core/files.js` | Order of the exam PDFs, output names, the version in the header, the exam's own header and footer, and warnings |
 | `core/store.js` | What the browser keeps: the cover and the details |
 | `core/constants.js` | Measurements of the 2026-27 cover (Type of exam boxes, footer) and the default cover |

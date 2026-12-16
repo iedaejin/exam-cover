@@ -13,6 +13,50 @@ EC.assemble = (() => {
   const TEXT_KEYS = ["program", "academicYear", "semester", "course", "programYear", "group", "campus",
                      "professor", "timeAllowed"];
   const TYPES = ["Quiz", "Midterm", "Final", "Other"];
+
+  // The page's dropdowns (each also offers "Other…" for a value typed by hand). A program's value is what the
+  // cover prints: its acronym, as the Program box is too narrow for the full name; years: its Program Years.
+  const prog = (name, value, years) => ({ label: `${name} (${value})`, value, years });
+  const doubleMasters = (first, short, seconds) => seconds.map((s) => prog(`${first} + ${s}`, `${short} + ${s}`, 2));
+  const OPTIONS = {
+    program: [
+      { label: "Bachelor's degrees", items: [
+        prog("Bachelor in Applied Mathematics", "BAM", 4),
+        prog("Bachelor in Computer Science and Artificial Intelligence", "BCSAI", 4),
+        prog("Bachelor in Data and Business Analytics", "BDBA", 4),
+        prog("Bachelor in Environmental Sciences for Sustainability", "BESS", 4)] },
+      { label: "Double degrees", items: [
+        prog("Business Administration & Data and Business Analytics", "BBA + BDBA", 5),
+        prog("Business Administration & Computer Science and AI", "BBA + BCSAI", 5),
+        prog("Economics & Applied Mathematics", "BIE + BAM", 5)] },
+      { label: "Master's", items: [
+        prog("Master in Business Analytics & Data Science", "MBDS", 1),
+        prog("Master in Business Analytics & Data Science, Part-Time", "MBDS PT", 2),
+        prog("Master in Computer Science & Business Technology", "MCSBT", 1),
+        prog("Master in Financial Technology", "MFT", 1),
+        prog("Master in Applied Artificial Intelligence", "MAAI", 1)] },
+      { label: "Double master's", items: [
+        ...doubleMasters("International MBA", "IMBA", ["MBDS", "MCSBT", "MFT", "MAAI"]),
+        ...doubleMasters("Master in Management", "MIM", ["MBDS", "MCSBT", "MFT", "MAAI"]),
+        prog("Master in Finance + MBDS", "MIF + MBDS", 2),
+        prog("Master in Applied Economics + MFT", "MAE + MFT", 2)] },
+    ],
+    semester: ["First", "Second"],
+    campus: ["Madrid", "Segovia"],
+  };
+
+  /** The Program Years of a program value ("1".."n"); 1–5 for one not in the list. */
+  function programYears(program) {
+    const p = OPTIONS.program.flatMap((g) => g.items).find((x) => x.value === program);
+    return Array.from({ length: p ? p.years : 5 }, (_, i) => String(i + 1));
+  }
+
+  /** The current academic year (it starts on 1 September) and the next: ["2026-27", "2027-28"]. */
+  function academicYears(today = new Date()) {
+    const y = today.getFullYear() - (today.getMonth() < 8 ? 1 : 0);
+    const name = (a) => `${a}-${String((a + 1) % 100).padStart(2, "0")}`;
+    return [name(y), name(y + 1)];
+  }
   // What Helvetica can write in a PDF without embedding a font (WinAnsi): Latin-1 plus a few signs.
   const NOT_WINANSI = /[^\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/u;
 
@@ -223,5 +267,5 @@ EC.assemble = (() => {
     return out.save();
   }
 
-  return { HEADER, formatDate, validate, previewCover, buildExam, buildAll };
+  return { HEADER, OPTIONS, programYears, academicYears, formatDate, validate, previewCover, buildExam, buildAll };
 })();
