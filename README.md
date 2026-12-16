@@ -59,6 +59,18 @@ right. The version is the end of the file name: `midterm-v01.pdf` → `v01` (als
 name without one (`midterm.pdf`) gives no version. If the line is too long, its text gets smaller; if it
 still does not fit, the app asks you to shorten Course, Type of exam or Group.
 
+## Answer sheet only
+
+For a bubble sheet that goes without the cover, tick **Answer sheet only** (step 3). Instead of a cover
+page, the app puts the cover's top box ("To be completed by the professor", with the IE logo), filled in,
+at the top of page 1 of the sheet: 0.7 cm from the top edge, centred, at its real size. There is no
+cover page and there are no exam rules. Num. Pages is the sheet's own pages; any other page gets the
+usual header, and every page gets "Page n of N".
+
+The box needs the top 5.4 cm of page 1 empty. If the sheet's text starts higher, the Notes say so and that
+file is not made. Only text is checked, not lines or pictures. The rest of the cover is cut away: it is not
+printed, but its text is still inside the PDF, hidden (copying all the text of the PDF would show it).
+
 ## The exam's own header and footer
 
 With **Remove each exam's own header and footer** ticked (step 3, on by default), the app covers with
@@ -105,7 +117,7 @@ the browser settings.
 | `core/pdftext.js` | Reads the text of a PDF with its positions |
 | `core/locate.js` | Finds on the blank cover where each value goes, and checks the cover |
 | `core/assemble.js` | The lists of the dropdowns; checks the details and makes the PDF (cover + exam, header, page numbers) |
-| `core/files.js` | Order of the exam PDFs, output names, the version in the header, the exam's own header and footer, and warnings |
+| `core/files.js` | Order of the exam PDFs, output names, the version in the header, the exam's own header and footer, room for the IE box on an answer sheet, and warnings |
 | `core/store.js` | What the browser keeps: the cover and the details |
 | `core/constants.js` | Measurements of the 2026-27 cover (Type of exam boxes, footer) and the default cover |
 | `cover/` | The official SciTech 2026-27 blank cover (loaded by default) and its Word template |

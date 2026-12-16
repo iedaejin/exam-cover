@@ -312,25 +312,31 @@
     }
   }
 
-  /** Exam x with this Course and the "Remove each exam's own header and footer" box: what the app covers
-   *  (EC.files.ownHeaderFooter), the note that says so, and the warnings that are left. */
-  function examNotes(x, course, strip) {
+  /** Exam x with this Course and the boxes of step 3 ("Remove each exam's own header and footer", "Answer
+   *  sheet only"): what the app covers (EC.files.ownHeaderFooter), the note that says so, the warnings that
+   *  are left, and for an answer sheet whether the IE box has room (EC.files.sheetRoom; null otherwise). */
+  function examNotes(x, course, strip, sheet) {
     const removed = strip ? EC.files.ownHeaderFooter(x.doc, course) : [];
-    return { removed, note: EC.files.removedNote(removed), warnings: EC.files.examWarnings(x.doc, removed) };
+    return { removed, note: EC.files.removedNote(removed), warnings: EC.files.examWarnings(x.doc, removed, { sheet }),
+             room: sheet ? EC.files.sheetRoom(x.doc, removed) : null };
   }
-  const noteText = (head, n) => [head, n.note, ...n.warnings.map((w) => `⚠ ${w}`)].filter(Boolean).join(" ");
+  const blocked = (n) => n.room && !n.room.ok;
+  const noteText = (head, n) => [head, blocked(n) ? `✗ Not possible: ${n.room.why}.` : "", n.note,
+                                 ...n.warnings.map((w) => `⚠ ${w}`)].filter(Boolean).join(" ");
+  const boxes = () => $("strip-own").checked + "\n" + $("sheet-only").checked;
 
   /** Rewrites the Notes when the Course or the box changed (not while the PDFs are being made). */
   function scheduleNotes() {
     clearTimeout(notesTimer);
     notesTimer = setTimeout(() => {
-      if (!state.busy && readValues().course + "\n" + $("strip-own").checked !== notesKey) refreshExams();
+      if (!state.busy && readValues().course + "\n" + boxes() !== notesKey) refreshExams();
     }, 250);
   }
 
   function refreshExams() {
-    const course = readValues().course, strip = $("strip-own").checked;
-    notesKey = course + "\n" + strip;
+    const course = readValues().course, strip = $("strip-own").checked, sheet = $("sheet-only").checked;
+    notesKey = course + "\n" + boxes();
+    $("th-total").textContent = sheet ? "With the IE box" : "With cover";
     const body = $("exams").querySelector("tbody");
     body.innerHTML = "";
     const row = (cls, cells) => {
@@ -341,10 +347,11 @@
       return tr;
     };
     for (const x of state.exams) {
-      const n = x.error ? null : examNotes(x, course, strip);
+      const n = x.error ? null : examNotes(x, course, strip, sheet);
       const notes = x.error ? `✗ ${x.error}` : noteText("", n);
-      const tr = row(x.error ? "st-err" : n.warnings.length ? "st-warn" : "st-ok",
-                     [[x.name], [x.error ? "–" : String(x.pages), "n"], [x.error ? "–" : String(x.pages + 1), "n"], [notes]]);
+      const total = x.error || blocked(n) ? "–" : String(sheet ? x.pages : x.pages + 1);
+      const tr = row(x.error || blocked(n) ? "st-err" : n.warnings.length ? "st-warn" : "st-ok",
+                     [[x.name], [x.error ? "–" : String(x.pages), "n"], [total, "n"], [notes]]);
       tr.dataset.name = x.name;
     }
     for (const s of state.skipped) row("st-skip", [[s.name], ["", "n"], ["", "n"], [`Skipped: ${s.reason}.`]]);
@@ -371,7 +378,7 @@
     if (Object.keys(errors).length) { log(out, "err", "✗ Fill in the exam details (step 2)."); return; }
     const exams = state.exams.filter((x) => !x.error);
     if (!exams.length) { log(out, "err", "✗ Choose at least one exam PDF that opens (step 3)."); return; }
-    const strip = $("strip-own").checked;
+    const strip = $("strip-own").checked, sheet = $("sheet-only").checked;
     EC.store.saveValues(values);
 
     let dir = null;
@@ -396,14 +403,15 @@
     try {
       for (const x of exams) {
         try {
-          const n = examNotes(x, values.course, strip);
-          const { bytes, pages } = await EC.assemble.buildExam({
+          const n = examNotes(x, values.course, strip, sheet);
+          if (blocked(n)) throw new Error(`Not possible: ${n.room.why}.`);
+          const { bytes, pages } = await EC.assemble[sheet ? "buildSheet" : "buildExam"]({
             coverBytes: cover.bytes, layout: cover.layout, values, examBytes: x.bytes, version: EC.files.version(x.name),
             whiteout: n.removed });
           const name = EC.files.outputName(x.name);
           await put(name, bytes);
           made.push({ name: x.name, bytes });
-          markExam(x.name, n.warnings.length ? "st-warn" : "st-ok", noteText(`✓ ${name} (${pages} pages)`, n));
+          markExam(x.name, n.warnings.length ? "st-warn" : "st-ok", noteText(`✓ ${name} (${plural(pages, "page")})`, n));
         } catch (e) {
           if (e && e.field) { showErrors({ [e.field]: e.message }); throw e; }  // the same for every file
           failed.push(x.name);
@@ -457,6 +465,7 @@
   $("file-exams").addEventListener("change", async (e) => { await pickExams([...e.target.files]); e.target.value = ""; });
   dropZone("drop-exams", pickExams);
   $("strip-own").addEventListener("change", scheduleNotes);
+  $("sheet-only").addEventListener("change", scheduleNotes);
 
   $("make").addEventListener("click", make);
   $("out-where").textContent = canPickDir

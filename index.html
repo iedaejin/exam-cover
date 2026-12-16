@@ -90,10 +90,12 @@
       </div>
       <label class="check strip"><input type="checkbox" id="strip-own" checked> Remove each exam's own header
         and footer</label>
+      <label class="check strip"><input type="checkbox" id="sheet-only"> Answer sheet only: put the IE box on
+        top of the sheet itself (no cover page, no exam rules)</label>
       <p id="exams-status" class="hint" aria-live="polite" hidden></p>
       <div class="table-wrap" id="exams-wrap" hidden>
         <table id="exams">
-          <thead><tr><th>File</th><th class="n">Exam pages</th><th class="n">With cover</th><th>Notes</th></tr></thead>
+          <thead><tr><th>File</th><th class="n">Exam pages</th><th class="n" id="th-total">With cover</th><th>Notes</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>

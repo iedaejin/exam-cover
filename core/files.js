@@ -165,8 +165,9 @@ EC.files = (() => {
   }
 
   /** doc: EC.pdftext.read of an exam -> the warnings to show next to it ([] if none). removed: what
-   *  ownHeaderFooter found and the app covers; text there no longer counts. */
-  function examWarnings(doc, removed = []) {
+   *  ownHeaderFooter found and the app covers; text there no longer counts. sheet ("Answer sheet only"):
+   *  no cover to match in size, and page 1 gets the IE box instead of the header (sheetRoom checks it). */
+  function examWarnings(doc, removed = [], { sheet = false } = {}) {
     const out = [];
     const listed = (pages) => (pages.length === 1 ? "page " : "pages ") + pages.join(", ");
     const covered = (i, it) => removed.some((r) => r.page === i + 1 && it.y >= r.box.y && it.y <= r.box.y + r.box.h);
@@ -180,13 +181,13 @@ EC.files = (() => {
     const notA4 = [], rotated = [], underHeader = [];
     doc.pages.forEach((p, i) => {
       const [s, l] = [Math.min(p.w, p.h), Math.max(p.w, p.h)];
-      if (Math.abs(s - W) > 2 || Math.abs(l - H) > 2) notA4.push(i + 1);
+      if (!sheet && (Math.abs(s - W) > 2 || Math.abs(l - H) > 2)) notA4.push(i + 1);
       // Text whose top (about 3/4 of its size above the baseline) is in the strip where the header goes.
       // Only upright pages (rotated ones have their own warning); only text, not drawings or images.
       const top = (p.y0 || 0) + p.h;
       const high = (it) => it.str.trim() && it.y < top && top - (it.y + 0.75 * it.size) < EC.assemble.HEADER.clear;
       if (p.rotate % 360 !== 0) rotated.push(i + 1);
-      else if (visible(p, i).some(high)) underHeader.push(i + 1);
+      else if (!(sheet && i === 0) && visible(p, i).some(high)) underHeader.push(i + 1);
     });
     if (notA4.length) out.push(`Not A4: ${listed(notA4)}. It will print at a different size from the cover.`);
     if (rotated.length) out.push(`Turned sideways (rotated): ${listed(rotated)}. Check how it looks before printing.`);
@@ -197,5 +198,27 @@ EC.files = (() => {
     return out;
   }
 
-  return { prepare, outputName, version, allName, ownHeaderFooter, removedNote, examWarnings };
+  /** "Answer sheet only": is there room for the professor box at the top of page 1? -> {ok, free, need, why}:
+   *  free, the pt from the top edge to the first text (only text: drawings and images are not seen); need,
+   *  what the box takes (EC.assemble.SHEET and EC.C.PROF_BOX); why, the reason when it does not fit. Text
+   *  the app covers (removed, as for examWarnings) does not count. */
+  function sheetRoom(doc, removed = []) {
+    const B = EC.C.PROF_BOX, S = EC.assemble.SHEET;
+    const need = S.top + (B.top - B.bottom) + S.gap;
+    const p = doc.pages[0];
+    const sideways = p.rotate % 180 !== 0;
+    const width = sideways ? p.h : p.w;
+    const covered = (it) => removed.some((r) => r.page === 1 && it.y >= r.box.y && it.y <= r.box.y + r.box.h);
+    const top = (p.y0 || 0) + p.h;
+    const tops = sideways ? [] : p.items.filter((it) => it.str.trim() && !covered(it)).map((it) => top - (it.y + 0.75 * it.size));
+    const free = tops.length ? Math.max(0, Math.min(...tops)) : (sideways ? 0 : p.h);
+    const cm = (pt) => (pt / 72 * 2.54).toFixed(1).replace(/\.0$/, "");
+    let why = "";
+    if (sideways) why = "page 1 is turned sideways (rotated): the IE box goes only on upright pages";
+    else if (width < B.right - B.left) why = `page 1 is too narrow for the IE box (${cm(B.right - B.left)} cm wide)`;
+    else if (free < need) why = `the IE box needs the top ${cm(need)} cm of page 1 empty; its text starts ${cm(free)} cm from the top`;
+    return { ok: !why, free, need, why };
+  }
+
+  return { prepare, outputName, version, allName, ownHeaderFooter, removedNote, examWarnings, sheetRoom };
 })();

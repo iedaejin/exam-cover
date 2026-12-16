@@ -257,6 +257,45 @@ EC.assemble = (() => {
     return { bytes: await out.save(), pages: N };
   }
 
+  // "Answer sheet only": the cover's professor box (EC.C.PROF_BOX, with the logo) goes on top of page 1 of
+  // the sheet, top pt below its top edge and centred; gap: what must stay free under it (EC.files.sheetRoom).
+  const SHEET = { top: 20, gap: 6 };
+
+  /** The answer sheet with the professor box filled in on top of page 1 (no cover page, no exam rules), the
+   *  usual header on any other page, and "Page n of N" on all. Num. Pages: the sheet's pages. Same arguments
+   *  and result as buildExam; it does not check that the box has room (EC.files.sheetRoom does). */
+  async function buildSheet({ coverBytes, layout, values, examBytes, version = "", whiteout = [] }) {
+    const errors = validate(values);
+    const first = Object.keys(errors)[0];
+    if (first) { const e = new Error(errors[first]); e.field = first; throw e; }
+    const exam = await loadExam(examBytes);
+    const N = exam.getPageCount();
+
+    const cover = await PDFLib.PDFDocument.load(coverBytes);  // filled in here, then its box is copied
+    const coverPage = cover.getPage(0);
+    fillCover(coverPage, layout, values, N, await cover.embedFont(PDFLib.StandardFonts.Helvetica), false);
+    await cover.flush();  // writes the font, so that embedPage copies it
+
+    const out = await PDFLib.PDFDocument.create();
+    for (const p of await out.copyPages(exam, exam.getPageIndices())) out.addPage(p);
+    const B = EC.C.PROF_BOX;
+    const box = await out.embedPage(coverPage, { left: B.left, bottom: B.bottom, right: B.right, top: B.top });
+    const regular = await out.embedFont(PDFLib.StandardFonts.Helvetica);
+    const bold = await out.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    out.getPages().forEach((page, i) => {
+      for (const { box: w } of whiteout.filter((x) => x.page === i + 1)) {  // exam page i + 1 is page i here
+        page.drawRectangle({ x: w.x, y: w.y, width: w.w, height: w.h, color: WHITE, borderWidth: 0 });
+      }
+      if (i === 0) {
+        const s = seen(page);
+        const [x, y] = s.at((s.width - box.width) / 2, s.height - SHEET.top - box.height);
+        page.drawPage(box, { x, y, rotate: PDFLib.degrees(s.rot) });
+      } else header(page, values, version, regular, bold);
+      footer(page, i + 1, N, regular, bold);
+    });
+    return { bytes: await out.save(), pages: N };
+  }
+
   /** Several PDFs made by buildExam, one after the other (each keeps its own page numbers). */
   async function buildAll(parts) {
     const out = await PDFLib.PDFDocument.create();
@@ -267,5 +306,5 @@ EC.assemble = (() => {
     return out.save();
   }
 
-  return { HEADER, OPTIONS, programYears, academicYears, formatDate, validate, previewCover, buildExam, buildAll };
+  return { HEADER, SHEET, OPTIONS, programYears, academicYears, formatDate, validate, previewCover, buildExam, buildSheet, buildAll };
 })();

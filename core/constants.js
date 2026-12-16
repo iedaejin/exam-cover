@@ -35,6 +35,12 @@ EC.C = {
     }
   },
   "TABLE_RIGHT": 549.12,
+  "PROF_BOX": {
+    "left": 28.13,
+    "right": 550.56,
+    "top": 798.72,
+    "bottom": 672.24
+  },
   "MIN_SIZE": 6,
   "A4": [
     595.28,
