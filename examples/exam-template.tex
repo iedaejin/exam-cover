@@ -1,0 +1,66 @@
+% Exam paper template (LaTeX) for the exam cover app: https://iedaejin.github.io/exam-cover/
+%
+% The page set-up the app needs, and nothing else:
+%   - A4 portrait, 2 cm margins on every side;
+%   - no header, footer or page numbers of its own: the app writes the course, type of exam, group,
+%     version and date at the top of each page, and "Page n of N" at the bottom;
+%   - the official cover is added by the app: do not add one here.
+% Write the questions below. Compile with xelatex (or pdflatex) and send the PDF of each version through
+% the app. File names end in the version: midterm-v01.pdf, midterm-v02.pdf...
+% Everything in this file is an invented example.
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=2cm,right=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\pagestyle{empty}               % no header, footer or page number: the app writes them
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\newcounter{question}
+% \question{points}{text}: a numbered question with its points.
+\newcommand{\question}[2]{\stepcounter{question}\par\medskip
+  \textbf{Question \thequestion} \hfill \textit{(#1 points)}\par #2\par}
+% \answerspace{height}: blank space to answer in.
+\newcommand{\answerspace}[1]{\par\vspace*{#1}}
+
+\begin{document}
+
+Name: \rule{9cm}{0.4pt} \hfill Student ID: \rule{4cm}{0.4pt}
+
+\medskip
+\textbf{Instructions.} Answer every question in the space given. Show your work. A formula sheet is
+provided. Calculators are allowed.
+
+\question{2}{A fair coin is tossed three times. Find the probability of getting exactly two heads.}
+\answerspace{4cm}
+
+\question{3}{The random variable $X$ has mean $\mu = 10$ and standard deviation $\sigma = 2$.
+\begin{enumerate}[label=(\alph*)]
+  \item Find $E[3X - 4]$.
+  \item Find $\operatorname{Var}(3X - 4)$.
+\end{enumerate}}
+\answerspace{5cm}
+
+\question{3}{A sample of $n = 25$ observations has mean $\bar{x} = 52.1$ and standard deviation
+$s = 4.5$. Build a 95\% confidence interval for the population mean.}
+\answerspace{6cm}
+
+\newpage
+
+\question{2}{State the null and the alternative hypotheses for testing whether a new process reduces the
+mean time of a task, which is 30 minutes with the current process.}
+\answerspace{4cm}
+
+\question{4}{The table shows the number of defects found on five days.
+\begin{center}
+\begin{tabular}{lccccc}
+Day & 1 & 2 & 3 & 4 & 5 \\ \hline
+Defects & 3 & 5 & 2 & 6 & 4
+\end{tabular}
+\end{center}
+Find the sample mean and the sample variance of the number of defects.}
+\answerspace{6cm}
+
+\begin{center}\textit{End of the exam.}\end{center}
+
+\end{document}
